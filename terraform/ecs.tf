@@ -2,14 +2,25 @@
 resource "aws_ecs_cluster" "main" {
   name = "ml-classifier-cluster"
 
+  # Enable Container Insights for CPU, memory, and task metrics.
+  # This was missing and team had no visibility into container performance.
+  setting {
+    name  = "containerInsights"
+    value = "enabled"
+  }
+
   tags = {
     Name = "ml-classifier-cluster"
   }
 }
 
 # CloudWatch Log Group
+# Added retention policy to prevent unlimited log size.
 resource "aws_cloudwatch_log_group" "app" {
   name = "/ecs/ml-classifier"
+
+  # added log retention to 30 days to balance cost and troubleshooting requirements.
+  retention_in_days = 30
 
   tags = {
     Name = "ml-classifier-logs"
@@ -22,8 +33,10 @@ resource "aws_ecs_task_definition" "app" {
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
 
-  cpu    = "4096"  # 4 vCPU
-  memory = "16384" # 16 GB
+  # Right-sized from 4 vCPU/16GB to 2 vCPU/4GB
+  # Originally over-provisioned for an API that proxies to S3
+  cpu    = "2048"  # 2 vCPU (was 4 vCPU)
+  memory = "4096"  # 4 GB (was 16 GB)
 
   execution_role_arn = aws_iam_role.ecs_task_execution.arn
   task_role_arn      = aws_iam_role.ecs_task.arn

@@ -2,7 +2,8 @@
 resource "aws_s3_bucket" "images" {
   bucket = "${var.project_name}-images-${var.environment}"
 
-  force_destroy = true
+  # Disabled force_destroy to prevent accidental data loss
+  force_destroy = false
 
   tags = {
     Name = "${var.project_name}-images"
@@ -12,8 +13,9 @@ resource "aws_s3_bucket" "images" {
 resource "aws_s3_bucket_versioning" "images" {
   bucket = aws_s3_bucket.images.id
 
+  # Enabled versioning (was disabled before), couldn't recover deleted images.
   versioning_configuration {
-    status = "Disabled"
+    status = "Enabled"
   }
 }
 
